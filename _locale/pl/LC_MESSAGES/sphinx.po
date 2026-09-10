@@ -1,0 +1,26 @@
+msgid "Back to top"
+msgstr "Wróć na górę"
+
+msgid "On this page"
+msgstr "Na tej stronie"
+
+msgid "Edit this page"
+msgstr "Edytuj tę stronę"
+
+msgid "Toggle navigation"
+msgstr "Przełącz nawigację"
+
+msgid "Search"
+msgstr "Szukaj"
+
+msgid "Go to repository"
+msgstr "Przejdź do repozytorium"
+
+msgid "Contents"
+msgstr "Spis treści"
+
+msgid "Previous"
+msgstr "Wstecz"
+
+msgid "Next"
+msgstr "Naprzód"

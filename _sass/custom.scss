@@ -460,11 +460,14 @@ a {
 .my-map-link {
     font-size: .8125rem;
     background-color: var(--color-background-primary);
+    color: var(--color-foreground-primary);
+    border: none;
     padding: .5rem .75rem .5rem .75rem;
     text-decoration: none;
     border-radius: 1rem;
     line-height: 1;
     align-content: center;
+    cursor: pointer;
     box-shadow: 0 .2rem .5rem rgba(0, 0, 0, .05), 0 0 1px 0 hsla(220, 9%, 46%, .502);
 }
 

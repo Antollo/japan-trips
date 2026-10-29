@@ -1,137 +1,194 @@
 from __future__ import annotations
-from typing import cast, List
+
+from datetime import datetime, timedelta
+from html import escape
+import pathlib
 import re
 from urllib.parse import unquote, urlparse
-import pandas as pd
-import pathlib
+
 from bs4 import BeautifulSoup
 
 from docutils import nodes
-from docutils.nodes import Node
-from docutils.parsers.rst.directives import images
 
+from sphinx import addnodes
 from sphinx.application import Sphinx
 from sphinx.util.docutils import SphinxRole
 from sphinx.util.typing import ExtensionMetadata
-from sphinx.util import logging
 
 
-logger = logging.getLogger(__name__)
+RoleResult = tuple[list[nodes.Node], list[nodes.system_message]]
 
-id = None
-timelines = dict()
-timeline_time_nodes = dict()
+active_timeline_id: str | None = None
+timelines: dict[str, datetime] = {}
+timeline_time_nodes: dict[str, list[nodes.Text]] = {}
+
+
+def _parse_duration(value: str) -> timedelta:
+    """Parse the timeline's signed H:MM duration format."""
+    sign = -1 if value.startswith("-") else 1
+    hours_text, minutes_text = value.removeprefix("-").split(":", maxsplit=1)
+    return sign * timedelta(hours=int(hours_text), minutes=int(minutes_text))
+
+
+def _role_error(role: SphinxRole, message: str) -> RoleResult:
+    system_message = role.inliner.reporter.error(message, line=role.lineno)
+    problematic = role.inliner.problematic(role.rawtext, role.rawtext, system_message)
+    return [problematic], [system_message]
+
+
+def _require_active_timeline() -> str:
+    if active_timeline_id is None:
+        raise ValueError("timeline role used before timeline-header")
+    return active_timeline_id
+
+
+def _timeline_check(role: SphinxRole, comparator: str, time: str) -> RoleResult:
+    try:
+        timeline_id = _require_active_timeline()
+    except ValueError as exc:
+        return _role_error(role, str(exc))
+    if role.env.app.builder.name == "markdown":
+        node: nodes.Node = nodes.strong("", time)
+    else:
+        source = (
+            f'<span class="{escape(timeline_id, quote=True)} check" '
+            f'data-comparator="{comparator}">{escape(time)}</span>'
+        )
+        node = nodes.raw("", source, format="html")
+    return [node], []
 
 
 class TimelineHeaderRole(SphinxRole):
-    def run(self) -> tuple[list[nodes.Node], list[nodes.system_message]]:
-        global id, timelines
-        id, start = self.text.split(" ")
+    def run(self) -> RoleResult:
+        global active_timeline_id
+        try:
+            timeline_id, start = self.text.split(maxsplit=1)
+            start_time = datetime.strptime(start, "%H:%M")
+        except ValueError:
+            return _role_error(self, "expected 'ID HH:MM' for timeline-header")
 
-        timelines[id] = pd.to_datetime(start)
-        timeline_time_nodes[id] = []
+        active_timeline_id = timeline_id
+        timelines[timeline_id] = start_time
+        timeline_time_nodes[timeline_id] = []
 
         if self.env.app.builder.name == "markdown":
-            node = nodes.strong()
-            node += nodes.Text(start)
+            node: nodes.Node = nodes.strong("", start)
         else:
-            source = f'<span class="editable"><input type="text" id="{id}" class="timeline-header time-editor" value="{start}" autocomplete="off"/></span>'
-            node = nodes.raw(source, source, format="html")
+            source = (
+                '<span class="editable">'
+                f'<input type="text" id="{escape(timeline_id, quote=True)}" '
+                f'class="timeline-header time-editor" value="{escape(start, quote=True)}" '
+                'autocomplete="off"/></span>'
+            )
+            node = nodes.raw("", source, format="html")
         return [node], []
 
 
 class TimelineOffsetRole(SphinxRole):
-    def run(self) -> tuple[list[nodes.Node], list[nodes.system_message]]:
-        global id
+    def run(self) -> RoleResult:
+        try:
+            timeline_id = _require_active_timeline()
+        except ValueError as exc:
+            return _role_error(self, str(exc))
         duration = self.text
+        try:
+            duration_delta = _parse_duration(duration)
+        except ValueError:
+            return _role_error(self, "expected a duration in signed H:MM format")
 
-        duration_delta = pd.Timedelta(duration + ":00")
-
-        if duration_delta.value < 0:
-            time = timelines[id] - abs(duration_delta)
-            new_nodes = []
-            for node in timeline_time_nodes[id]:
-                that_time = pd.to_datetime(node.astext())
+        if duration_delta < timedelta():
+            time = timelines[timeline_id] - abs(duration_delta)
+            new_nodes: list[nodes.Text] = []
+            for node in timeline_time_nodes[timeline_id]:
+                that_time = datetime.strptime(node.astext(), "%H:%M")
                 new_node = nodes.Text((that_time + duration_delta).strftime("%H:%M"))
-                node.parent.replace(node, new_node)
+                if node.parent is not None:
+                    node.parent.replace(node, new_node)
                 new_nodes.append(new_node)
-            timeline_time_nodes[id] = new_nodes
+            timeline_time_nodes[timeline_id] = new_nodes
         else:
-            time = timelines[id]
-            timelines[id] = timelines[id] + abs(duration_delta)
+            time = timelines[timeline_id]
+            timelines[timeline_id] += duration_delta
 
         if self.env.app.builder.name == "markdown":
             time_node = nodes.Text(f"{time.strftime('%H:%M')}")
             duration_node = nodes.Text(f" (+{duration.strip('-')})")
 
-            timeline_time_nodes[id].append(time_node)
+            timeline_time_nodes[timeline_id].append(time_node)
             return [time_node, duration_node], []
-        else:
-            source = f'<span class="{id}" duration="{duration}">({duration})"</span>'
-            node = nodes.raw(source, source, format="html")
+        source = (
+            f'<span class="{escape(timeline_id, quote=True)}" '
+            f'data-duration="{escape(duration, quote=True)}">'
+            f'{time.strftime("%H:%M")} (+{escape(duration.removeprefix("-"))})</span>'
+        )
+        node = nodes.raw("", source, format="html")
         return [node], []
 
 
 class TimelineCheck(SphinxRole):
-    def run(self) -> tuple[list[nodes.Node], list[nodes.system_message]]:
-        global id
-        cmp, time = self.text.split(" ")
-
-        if self.env.app.builder.name == "markdown":
-            node = nodes.strong()
-            node += nodes.Text(time)
-        else:
-            source = f'<span class="{id} check" cmp="{cmp}">{time}</span>'
-            node = nodes.raw(source, source, format="html")
-
-        return [node], []
+    def run(self) -> RoleResult:
+        try:
+            comparator, time = self.text.split(maxsplit=1)
+        except ValueError:
+            return _role_error(self, "expected 'COMPARATOR HH:MM' for timeline-check")
+        if comparator not in {"<", ">"}:
+            return _role_error(self, "timeline comparator must be '<' or '>'")
+        return _timeline_check(self, comparator, time)
 
 
 class TimelineStart(SphinxRole):
-    def run(self) -> tuple[list[nodes.Node], list[nodes.system_message]]:
-        rst_string = f"{{timeline-check}}`> {self.text}`"
-        parsed_nodes, messages = self.inliner.parse(
-            rst_string, self.lineno, {}, self.inliner.parent
-        )
-        return parsed_nodes, messages
+    def run(self) -> RoleResult:
+        return _timeline_check(self, ">", self.text)
 
 
 class TimelineEnd(SphinxRole):
-    def run(self) -> tuple[list[nodes.Node], list[nodes.system_message]]:
-        rst_string = f"{{timeline-check}}`< {self.text}`"
-        parsed_nodes, messages = self.inliner.parse(
-            rst_string, self.lineno, {}, self.inliner.parent
-        )
-        return parsed_nodes, messages
+    def run(self) -> RoleResult:
+        return _timeline_check(self, "<", self.text)
 
 
 class InlineHeaderRole(SphinxRole):
-    def run(self):
-        text = self.text
+    def run(self) -> RoleResult:
+        if ";" in self.text:
+            categories_text, text = self.text.rsplit(";", maxsplit=1)
+            categories = [part.strip() for part in categories_text.split("|")]
+            text = text.strip()
+            if not text or any(not category for category in categories):
+                return _role_error(
+                    self, "expected 'Category | Category; Label' for header"
+                )
+            index_paths = [f"{category}; {text}" for category in categories]
+        else:
+            text = self.text.strip()
+            index_paths = []
+
+        if not text:
+            return _role_error(self, "header cannot be empty")
 
         if self.env.app.builder.name == "markdown":
-            node = nodes.strong()
-            node += nodes.Text(text)
+            node: nodes.Node = nodes.strong("", text)
+            result: list[nodes.Node] = [node]
         else:
             target_id = f"inline-{text.lower().replace(' ', '-')}"
             node = nodes.target(text, text, ids=[target_id], classes=["inline-header"])
 
-            # Hackery Part 1: We build a fake section + title
-            # Sphinx's TocTreeCollector looks for `nodes.section` + `nodes.title` to build TOCs.
-            # We give the section Furo's 'visually-hidden' class (or standard hidden class)
-            # so it doesn't render an ugly redundant Header tag in the actual content.
-            # Note: We bind the section to the SAME target_id as the inline anchor!
+            entry_names = dict.fromkeys([text, *index_paths])
+            entries = [("single", name, target_id, "", None) for name in entry_names]
+            index_node = addnodes.index(entries=entries)
+            self.set_source_info(index_node)
+            result = [index_node, node]
+
+            # TocTreeCollector only recognizes structural section/title nodes. Insert a
+            # temporary section so an inline role can participate in the page TOC; the
+            # build-finished hook removes it from rendered HTML.
             section_node = nodes.section(
                 "", ids=[target_id], classes=["visually-hidden", "remove-me"]
             )
             title_node = nodes.title(text, text)
             section_node += title_node
 
-            # Hackery Part 2: Walk up the docutils tree to find the nearest valid structural parent
-            # Roles are executed inside inline scopes (e.g. paragraphs).
-            # We bypass the parser restrictions by dynamically injecting the section node
-            # directly into the parent section during parse time.
-            parent = self.inliner.parent
+            # Roles are parsed inside paragraphs, where a section is invalid. Attach the
+            # synthetic section to the nearest real section instead.
+            parent: nodes.Element | None = self.inliner.parent
             while parent is not None and not isinstance(parent, nodes.section):
                 parent = parent.parent
 
@@ -140,11 +197,11 @@ class InlineHeaderRole(SphinxRole):
             else:
                 self.inliner.document.append(section_node)
 
-        return [node], []
+        return result, []
 
 
 class MyMapRole(SphinxRole):
-    def run(self):
+    def run(self) -> RoleResult:
         if self.env.app.builder.name == "markdown":
             return [], []
 
@@ -155,11 +212,17 @@ class MyMapRole(SphinxRole):
         lon = parts[2] if len(parts) > 2 else "0"
         z = parts[3] if len(parts) > 3 else "10"
 
+        safe_map_id = escape(map_id, quote=True)
+        safe_lat = escape(lat, quote=True)
+        safe_lon = escape(lon, quote=True)
+        safe_zoom = escape(z, quote=True)
         embed_url = (
-            f"https://www.google.com/maps/d/embed?mid={map_id}&ll={lat},{lon}&z={z}"
+            f"https://www.google.com/maps/d/embed?mid={safe_map_id}"
+            f"&amp;ll={safe_lat},{safe_lon}&amp;z={safe_zoom}"
         )
         viewer_url = (
-            f"https://www.google.com/maps/d/viewer?mid={map_id}&ll={lat},{lon}&z={z}"
+            f"https://www.google.com/maps/d/viewer?mid={safe_map_id}"
+            f"&amp;ll={safe_lat},{safe_lon}&amp;z={safe_zoom}"
         )
 
         html_content = f"""
@@ -168,97 +231,61 @@ class MyMapRole(SphinxRole):
             <iframe class="my-map-iframe" src="{embed_url}"></iframe>
             <div class="my-map-links">
                 <a href="{viewer_url}" target="_blank" class="my-map-link muted-link"></a>
-                <a class="my-map-refresh-btn my-map-link muted-link">Odśwież</a>
+                <button type="button" class="my-map-refresh-btn my-map-link muted-link">Odśwież</button>
             </div>
           </div>
         </div>
         """
 
-        node = nodes.raw("", html_content, format="html")
+        node: nodes.Node = nodes.raw("", html_content, format="html")
         return [node], []
 
 
-class CustomFigure(images.Figure):
-    def run(self) -> List[Node]:
-        if self.env.app.builder.name == "markdown":
-            return []
-
-        env = self.state.document.settings.env
-        config = env.config
-        myst_subs = getattr(config, "myst_substitutions", {})
-
-        name = self.options.pop("name", None)
-        path = self.arguments[0]
-
-        for key, value in myst_subs.items():
-            if not isinstance(value, str):
-                continue
-            pattern = r"\{\{\s*" + re.escape(key) + r"\s*\}\}"
-            path = re.sub(pattern, value, path)
-
-        self.arguments[0] = path
-
-        result = super().run()
-        if len(result) == 2 or isinstance(result[0], nodes.system_message):
-            return result
-
-        assert len(result) == 1
-        figure_node = cast(nodes.figure, result[0])
-        if name:
-            self.options["name"] = name
-            self.add_name(figure_node)
-
-        if figure_node.line is None and len(figure_node) == 2:
-            caption = cast(nodes.caption, figure_node[1])
-            figure_node.line = caption.line
-
-        return [figure_node]
-
-
-def apply_myst_substitutions(app, path: str) -> str:
+def apply_myst_substitutions(app: Sphinx, path: str) -> str:
     """Helper to apply substitutions from conf.py to a path string."""
     config = app.config
     myst_subs = getattr(config, "myst_substitutions", {})
 
-    path = unquote(path)
+    new_path = unquote(path)
 
     for key, value in myst_subs.items():
-        if not isinstance(value, str):
+        if not isinstance(key, str) or not isinstance(value, str):
             continue
         pattern = r"\{\{\s*" + re.escape(key) + r"\s*\}\}"
-        new_path = re.sub(pattern, value, path)
+        new_path = re.sub(pattern, value, new_path)
         if value in new_path:
             is_absolute_variable = value.startswith("/") or value.startswith("http")
             if is_absolute_variable:
                 idx = new_path.find(value)
                 new_path = new_path[idx:]
-            # logger.info(f"[Sub] Replaced '{{{{ {key} }}}}' in '{path}' -> '{new_path}'")
 
     return new_path
 
 
-def process_nodes(app, doctree):
+def process_nodes(app: Sphinx, doctree: nodes.document) -> None:
     for node in doctree.findall(nodes.image):
         if "uri" in node:
-            original_uri = node["uri"]
+            original_uri = str(node["uri"])
             new_uri = apply_myst_substitutions(app, original_uri)
             node["uri"] = new_uri
 
     if app.builder.name == "markdown":
         for node in doctree.findall(nodes.reference):
             if "refuri" in node and not node.children:
-                url = node["refuri"]
+                url = str(node["refuri"])
                 url = urlparse(url).netloc
                 node += nodes.Text(url)
 
         for node in list(doctree.findall(nodes.image)):
-            node.parent.remove(node)
+            if node.parent is not None:
+                node.parent.remove(node)
 
         for node in list(doctree.findall(nodes.figure)):
-            node.parent.remove(node)
+            if node.parent is not None:
+                node.parent.remove(node)
 
 
-def modify_html(app: Sphinx, exception):
+def modify_html(app: Sphinx, exception: Exception | None) -> None:
     if exception is not None or app.builder.format != "html":
         return
 
@@ -279,8 +306,6 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_role("timeline-end", TimelineEnd())
     app.add_role("header", InlineHeaderRole())
     app.add_role("my-map", MyMapRole())
-
-    # directives.register_directive("figure", CustomFigure)
 
     app.connect("doctree-read", process_nodes, priority=1)
     app.connect("build-finished", modify_html)

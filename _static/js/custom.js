@@ -1,112 +1,131 @@
-function updateTimeline(id, field) {
+"use strict";
 
-    const time = moment(field.value, "HH:mm");
-    const elements = document.getElementsByClassName(id);
-    const offset = moment.duration(0);
-    let prevOffset = moment.duration(0);
+const MINUTES_PER_DAY = 24 * 60;
 
-    for (const el of elements) {
-        const duration = moment.duration(el.getAttribute("duration"), "Z");
-        if (duration.negative()) {
-            offset.add(duration);
-        }
+function parseClock(value) {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+    if (!match) return null;
+
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    if (hours > 23 || minutes > 59) return null;
+    return hours * 60 + minutes;
+}
+
+function parseDuration(value) {
+    const match = /^(-?)(\d+):(\d{2})$/.exec(value.trim());
+    if (!match) return null;
+
+    const minutes = Number(match[3]);
+    if (minutes > 59) return null;
+    const duration = Number(match[2]) * 60 + minutes;
+    return match[1] === "-" ? -duration : duration;
+}
+
+function formatClock(totalMinutes) {
+    const normalized = ((totalMinutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+    const hours = Math.floor(normalized / 60);
+    const minutes = normalized % 60;
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function formatDuration(totalMinutes) {
+    const duration = Math.abs(totalMinutes);
+    return `+${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}`;
+}
+
+function updateTimeline(timelineId, field) {
+    const start = parseClock(field.value);
+    if (start === null) {
+        field.setAttribute("aria-invalid", "true");
+        return;
     }
+    field.removeAttribute("aria-invalid");
 
-    for (const el of elements) {
-        if (el.classList.contains("check")) {
-            const diff = time.clone().add(prevOffset).diff(moment(el.innerText, "H:mm"));
-            if (el.getAttribute("cmp") == ">" && diff < 0) {
-                el.classList.add("check-danger")
-                el.classList.remove("check-info")
-            } else if (el.getAttribute("cmp") == "<" && diff > 0) {
-                el.classList.add("check-danger")
-                el.classList.remove("check-info")
-            } else {
-                el.classList.remove("check-danger")
-                el.classList.add("check-info")
-            }
-        } else {
-            const duration = moment.duration(el.getAttribute("duration"), "Z");
-            el.innerText = `${time.clone().add(offset).format('HH:mm')} (${duration.clone().abs().format('+')})`;
-            prevOffset = offset.clone();
-            offset.add(duration.clone().abs());
+    const elements = [...document.getElementsByClassName(timelineId)];
+    let offset = elements.reduce((total, element) => {
+        const duration = parseDuration(element.dataset.duration ?? "");
+        return duration !== null && duration < 0 ? total + duration : total;
+    }, 0);
+    let previousOffset = 0;
+
+    for (const element of elements) {
+        if (element.classList.contains("check")) {
+            const limit = parseClock(element.textContent ?? "");
+            if (limit === null) continue;
+
+            const difference = start + previousOffset - limit;
+            const comparator = element.dataset.comparator;
+            const invalid = (comparator === ">" && difference < 0)
+                || (comparator === "<" && difference > 0);
+            element.classList.toggle("check-danger", invalid);
+            element.classList.toggle("check-info", !invalid);
+            continue;
         }
+
+        const duration = parseDuration(element.dataset.duration ?? "");
+        if (duration === null) continue;
+
+        element.textContent = `${formatClock(start + offset)} (${formatDuration(duration)})`;
+        previousOffset = offset;
+        offset += Math.abs(duration);
     }
 }
 
-function createTimeline(id) {
-    const field = document.getElementById(id);
-    updateTimeline(id, field);
-    field.addEventListener("change", () => updateTimeline(id, field));
+function createTimeline(field) {
+    if (!field.id) return;
+    updateTimeline(field.id, field);
+    field.addEventListener("change", () => updateTimeline(field.id, field));
 }
 
-function pad(val) {
-    return (val < 10) ? '0' + val : val;
+function initializeMaps() {
+    for (const button of document.querySelectorAll(".my-map-refresh-btn")) {
+        button.addEventListener("click", () => {
+            const iframe = button.closest(".my-map-container")?.querySelector(".my-map-iframe");
+            if (iframe instanceof HTMLIFrameElement) iframe.src = iframe.src;
+        });
+    }
 }
 
-Object.getPrototypeOf(moment.duration()).negative = function () { return this.asMilliseconds() < 0; };
-Object.getPrototypeOf(moment.duration()).format = function (str) { return `${str == "+" ? (this.negative() ? "-" : "+") : ""}${Math.floor(this.clone().abs().asHours())}:${pad(this.clone().abs().minutes())}`; };
+function initializeTimePickers(fields) {
+    if (typeof tempusDominus === "undefined") return [];
 
+    const theme = document.body.dataset.theme;
+    return fields.map((field) => new tempusDominus.TempusDominus(field, {
+        display: {
+            viewMode: "clock",
+            components: {
+                decades: false,
+                year: false,
+                month: false,
+                date: false,
+                hours: true,
+                minutes: true,
+                seconds: false
+            },
+            theme
+        },
+        localization: { format: "HH:mm" },
+        stepping: 5
+    }));
+}
 
 document.addEventListener("DOMContentLoaded", () => {
-    const refreshButtons = document.querySelectorAll(".my-map-refresh-btn");
-    refreshButtons.forEach(button => {
-        button.addEventListener("click", function () {
-            const container = this.closest(".my-map-container");
-            const iframe = container.querySelector(".my-map-iframe");
-            if (iframe) {
-                iframe.src = iframe.src;
-            }
-        });
+    initializeMaps();
+
+    const fields = [...document.querySelectorAll(".timeline-header")]
+        .filter((field) => field instanceof HTMLInputElement);
+    fields.forEach(createTimeline);
+
+    const timePickers = initializeTimePickers(fields);
+    if (timePickers.length === 0) return;
+
+    const observer = new MutationObserver(() => {
+        const theme = document.body.dataset.theme;
+        for (const picker of timePickers) picker.updateOptions({ display: { theme } });
     });
-
-    let theme = document.body.dataset.theme;
-    const timelineHeaders = document.querySelectorAll(".timeline-header");
-    for (const header of timelineHeaders) {
-        createTimeline(header.id);
-    }
-
-    const timeEditors = document.querySelectorAll(".time-editor");
-    const tps = [...timeEditors].map(header => {
-        return new tempusDominus.TempusDominus(header, {
-            display: {
-                viewMode: 'clock',
-                components: {
-                    decades: false,
-                    year: false,
-                    month: false,
-                    date: false,
-                    hours: true,
-                    minutes: true,
-                    seconds: false
-                },
-                theme: theme
-            },
-            localization: {
-                format: 'HH:mm'
-            },
-            stepping: 5
-        });
-    });
-
-    const observer = new MutationObserver((mutationList) => {
-        for (const mutation of mutationList) {
-            if (mutation.type === 'attributes' && mutation.attributeName === 'data-theme') {
-                theme = document.body.dataset.theme;
-                console.log(`The theme just changed to: ${theme}`);
-                for (const tp of tps) {
-                    tp.updateOptions({
-                        display: {
-                            theme: theme
-                        }
-                    });
-                }
-            }
-        }
-    });
-
     observer.observe(document.body, {
         attributes: true,
-        attributeFilter: ['data-theme']
+        attributeFilter: ["data-theme"]
     });
 });

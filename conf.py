@@ -32,7 +32,7 @@ extensions = [
     "sphinx_design",
     "sphinx_subfigure",
     # "sphinxcontrib.images",
-    "helloworld",
+    "custom",
     "sphinxcontrib.lightbox2",
     # "sphinxcontrib.jquery",
     # "sphinxcontrib.lunrsearch",

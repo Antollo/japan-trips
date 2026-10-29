@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from html import escape
 import pathlib
 import re
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
@@ -202,15 +202,19 @@ class InlineHeaderRole(SphinxRole):
 
 class MyMapRole(SphinxRole):
     def run(self) -> RoleResult:
-        if self.env.app.builder.name == "markdown":
-            return [], []
-
         parts = self.text.split()
 
         map_id = parts[0] if len(parts) > 0 else ""
         lat = parts[1] if len(parts) > 1 else "0"
         lon = parts[2] if len(parts) > 2 else "0"
         z = parts[3] if len(parts) > 3 else "10"
+
+        if self.env.app.builder.name == "markdown":
+            viewer_url = (
+                f"https://www.google.com/maps/d/viewer?mid={map_id}"
+                f"&ll={lat},{lon}&z={z}"
+            )
+            return [nodes.reference("", "Mapa (Google My Maps)", refuri=viewer_url)], []
 
         safe_map_id = escape(map_id, quote=True)
         safe_lat = escape(lat, quote=True)
@@ -262,6 +266,14 @@ def apply_myst_substitutions(app: Sphinx, path: str) -> str:
     return new_path
 
 
+def _markdown_link_uri(uri: str) -> str:
+    """Remove browser text directives and escape Markdown link delimiters."""
+    parts = urlsplit(uri)
+    fragment = parts.fragment.split(":~:", maxsplit=1)[0]
+    normalized = urlunsplit(parts._replace(fragment=fragment))
+    return quote(normalized, safe=":/?#[]@!$&'*+,;=%~_-")
+
+
 def process_nodes(app: Sphinx, doctree: nodes.document) -> None:
     for node in doctree.findall(nodes.image):
         if "uri" in node:
@@ -270,19 +282,28 @@ def process_nodes(app: Sphinx, doctree: nodes.document) -> None:
             node["uri"] = new_uri
 
     if app.builder.name == "markdown":
-        for node in doctree.findall(nodes.reference):
-            if "refuri" in node and not node.children:
-                url = str(node["refuri"])
-                url = urlparse(url).netloc
-                node += nodes.Text(url)
+        # The Markdown writer has no figure/caption visitors. Flatten figures into
+        # ordinary blocks so captions, legends, and their inline markup survive.
+        for node in list(doctree.findall(nodes.caption)):
+            node.replace_self(nodes.paragraph("", "", *node.children))
+        for node in list(doctree.findall(nodes.legend)):
+            node.replace_self(list(node.children))
+        for node in list(doctree.findall(nodes.figure)):
+            node.replace_self(list(node.children))
 
         for node in list(doctree.findall(nodes.image)):
-            if node.parent is not None:
-                node.parent.remove(node)
+            node["uri"] = _markdown_link_uri(str(node["uri"]))
+            if not isinstance(node.parent, nodes.TextElement):
+                paragraph = nodes.paragraph()
+                node.replace_self(paragraph)
+                paragraph += node
 
-        for node in list(doctree.findall(nodes.figure)):
-            if node.parent is not None:
-                node.parent.remove(node)
+        for node in doctree.findall(nodes.reference):
+            if "refuri" in node:
+                node["refuri"] = _markdown_link_uri(str(node["refuri"]))
+                if not node.children:
+                    url = urlparse(str(node["refuri"])).netloc
+                    node += nodes.Text(url)
 
 
 def modify_html(app: Sphinx, exception: Exception | None) -> None:

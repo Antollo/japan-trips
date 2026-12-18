@@ -1,6 +1,6 @@
 # Kawagoe i Muzeum Kolei
 
-Dzień łączący spacer po historycznym "Małym Edo" (Kawagoe) z wizytą w Muzeum Kolei w Omiya. Wycieczka niemożliwa do realizacji we wtorki -- Muzeum Kolei jest zamknięte. Budżet: ok. ¥6000. Plan na podstawie [A Day Tripping Guide to Kawagoe](https://tokyocheapo.com/entertainment/day-trip-kawagoe-little-edo/) oraz [asiatravelsimplified.com: Kawagoe Day Trip from Tokyo](https://www.asiatravelsimplified.com/jp/tokyo/get-around/kawagoedaytrip/#2-kita-in-temple).
+Dzień łączący spacer po historycznym "Małym Edo" (Kawagoe) z wizytą w Muzeum Kolei w Omiya. Pełny plan wymaga dopasowania dnia: Muzeum Kolei jest zwykle zamknięte we wtorki (z wyjątkami), a Honmaru Goten w poniedziałki i czwarty piątek miesiąca (z wyjątkami). Budżet: ok. ¥6000. Plan na podstawie [A Day Tripping Guide to Kawagoe](https://tokyocheapo.com/entertainment/day-trip-kawagoe-little-edo/) oraz [asiatravelsimplified.com: Kawagoe Day Trip from Tokyo](https://www.asiatravelsimplified.com/jp/tokyo/get-around/kawagoedaytrip/#2-kita-in-temple).
 Start: {timeline-header}`t 09:20`
 
 - _{timeline-duration}`-1:20`_ Przejazd z hotelu do Kawagoe. Sugerowana jest trasa z przesiadką na stacji Ikebukuro, a następnie podróż linią _Tobu Tojo Line_. Koszt przejazdu to około ¥700.
@@ -21,6 +21,7 @@ Start: {timeline-header}`t 09:20`
   :figwidth: 20%
   :align: right
   Świątynia _Nakain_.
+  ```
 
 - **{timeline-duration}`0:20`** Świątynia {header}`Nakain`. Zabytkowa świątynia słynąca z pięknego ogrodu i płaczących wiśni. Miejsce spokojniejsze i mniej zatłoczone niż sąsiednia _Kita-in_. Wstęp wolny.
 
@@ -30,10 +31,11 @@ Start: {timeline-header}`t 09:20`
   :figwidth: 30%
   :align: right
   Świątynia _Kita-in_.
+  ```
 
-- **{timeline-duration}`0:40`** Świątynia {header}`Kita-in` to jedna z najważniejszych świątyń buddyjskich sekty Tendai w regionie Kanto. Gdy w 1638 roku pożar strawił kompleks, szogun nakazał przenieść tu oryginalne budynki z Zamku Edo w celu odbudowy świątyni. Ponieważ sam zamek w Tokio nie przetrwał do naszych czasów, pawilony w Kita-in są jedynymi zachowanymi fragmentami dawnego pałacu. Wstęp jest możliwy w godzinach od {timeline-start}`9:00` do {timeline-end}`16:30`. Warto zobaczyć posągi **Gohyaku Rakan** -- 540 kamiennych rzeźb uczniów Buddy, każda z unikalnym, często humorystycznym wyrazem twarzy (wstęp na ten dziedziniec płatny ¥400).
+- **{timeline-duration}`0:40`** Świątynia {header}`Kita-in` to jedna z najważniejszych świątyń buddyjskich sekty Tendai w regionie Kanto. Gdy w 1638 roku pożar strawił kompleks, szogun nakazał przenieść tu oryginalne budynki z Zamku Edo w celu odbudowy świątyni. Ponieważ sam zamek w Tokio nie przetrwał do naszych czasów, pawilony w Kita-in są jedynymi zachowanymi fragmentami dawnego pałacu. Płatne zwiedzanie budynków i **Gohyaku Rakan** zaczyna się o {timeline-start}`9:00`. Od **1 marca do 23 listopada** zamknięcie o 16:30, w niedziele i święta o 16:50; od **24 listopada do końca lutego** o 16:00, w niedziele i święta o 16:20. **Ostatnie wejście 30 minut wcześniej**: odpowiednio {timeline-end}`16:00`, 16:20, {timeline-end}`15:30` i 15:50. Soboty niebędące świętem mają zwykłe, krótsze godziny. Obrzędy mogą powodować dodatkowe ograniczenia. Posągi Gohyaku Rakan to 540 kamiennych rzeźb uczniów Buddy, każda z unikalnym, często humorystycznym wyrazem twarzy (bilet ¥400 obejmuje również budynki).
 
-  [](https://www.japan-guide.com/e/e6502.html), [kitain.net](https://kitain.net/en/), [](https://maps.app.goo.gl/kmZhM3uHbx7D2mAS6)
+  [Aktualne godziny i ostatnie wejścia -- Kita-in](https://kitain.net/information/visit/), [](https://www.japan-guide.com/e/e6502.html), [kitain.net](https://kitain.net/en/), [](https://maps.app.goo.gl/kmZhM3uHbx7D2mAS6)
 
 - **{timeline-duration}`0:10`** Spacer (ok. 10 min) w kierunku ruin zamku.
 
@@ -43,9 +45,9 @@ Start: {timeline-header}`t 09:20`
   Pozostałości zamku Kawagoe.
   ```
 
-- **{timeline-duration}`0:40`** {header}`Pozostałości zamku Kawagoe` to dziś przede wszystkim Honmaru Goten -- pałac z 1848 roku. Stanowi on rzadkość -- jest jednym z nielicznych zachowanych w Japonii budynków _goten_ (rezydencji pana feudalnego), a nie jedynie wieży obronnej. Choć pierwotna twierdza powstała już w 1457 roku, jako punkt obronny dla Edo, większość budynków rozebrano po Restauracji Meiji. Do naszych czasów przetrwały sale wejściowe i audiencyjne, gdzie realistyczne makiety pozwalają wyobrazić sobie dawne narady samurajów. Godziny otwarcia od {timeline-start}`9:00` do 17:00 (ostatnie wejście o {timeline-end}`16:30`), bilety ¥100.
+- **{timeline-duration}`0:40`** {header}`Pozostałości zamku Kawagoe` to dziś przede wszystkim Honmaru Goten -- pałac z 1848 roku. Stanowi on rzadkość -- jest jednym z nielicznych zachowanych w Japonii budynków _goten_ (rezydencji pana feudalnego), a nie jedynie wieży obronnej. Choć pierwotna twierdza powstała już w 1457 roku, jako punkt obronny dla Edo, większość budynków rozebrano po Restauracji Meiji. Do naszych czasów przetrwały sale wejściowe i audiencyjne, gdzie realistyczne makiety pozwalają wyobrazić sobie dawne narady samurajów. Godziny otwarcia od {timeline-start}`9:00` do 17:00 (ostatnie wejście o {timeline-end}`16:30`), bilety ¥100. Zamknięte w poniedziałki (jeśli poniedziałek jest świętem, w najbliższy kolejny dzień nieświąteczny) oraz w czwarte piątki miesiąca (z wyjątkiem świąt).
 
-  [](https://www.japan-guide.com/e/e6504.html), [](https://maps.app.goo.gl/xBZmc4yH7djevWYH9)
+  [](https://www.japan-guide.com/e/e6504.html), [Oficjalna strona](https://www.city.kawagoe.saitama.jp/museum/honmaru/1011573.html), [](https://maps.app.goo.gl/xBZmc4yH7djevWYH9)
 
   ```{figure} {{J25h}} 73d64a2b-7fa6-46f8-a147-73889a54ab0b/preview
   :figwidth: 20%
@@ -103,7 +105,7 @@ Start: {timeline-header}`t 09:20`
 
 - **{timeline-duration}`2:00`** {header}`Muzeum Kolei` (ang. _Railway Museum_, jap. _Tetsudō Hakubutsukan_) w Saitamie. Jedno z najlepszych muzeów kolejnictwa w Japonii. Ogromna hala mieści ponad 30 pociągów -- od pierwszych parowozów z lat 70. XIX wieku, przez luksusowe wagony cesarskie, po historyczne modele shinkansenów (w tym słynny Shinkansen Serii 0). Wiele z nich można podziwiać także od środka. Muzeum posiada także makiety kolejowe, świetne symulatory (uwaga: przyjazd po południu oznacza brak możliwości rezerwacji symulatorów[^symulatory]) i przedstawia historię rozwoju kolei w Japonii. Z muzealnej kawiarenki można obserwować 3 linie shinkansenów. Otwarte od {timeline-start}`10:00` do 17:00 (ostatnie wejście o {timeline-end}`16:30`). Zamknięte we wtorki. Bilety: ¥1600 przy zakupie w maszynach na miejscu przypominających kolejowe automaty biletowe lub ¥1500 przy wcześniejszym zakupie [online](https://e-tix.jp/railway-museum/en/).
 
-  [](https://www.japan-guide.com/e/e6527.html), [](https://maps.app.goo.gl/yUqZ8L4ndE4USJcT8)
+  [](https://www.japan-guide.com/e/e6527.html), [Oficjalna strona](https://www.railway-museum.jp/e/), [](https://maps.app.goo.gl/yUqZ8L4ndE4USJcT8)
 
 {.reset}
 

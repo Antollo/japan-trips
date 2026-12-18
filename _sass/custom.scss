@@ -22,6 +22,7 @@ $link-types: (
     --asakusa: rgb(103, 58, 183);
     --kawagoe: rgb(121, 85, 72);
     --other-tokyo: rgb(0, 151, 167);
+    --kyoto: rgb(136, 14, 79);
     --outer-tokyo: rgb(2, 136, 209);
     --target-highlight: rgba(255, 200, 0, 0.3);
     --transition-time: 150ms;
@@ -204,6 +205,12 @@ $link-types: (
         }
     }
 
+    .kyoto {
+        li::marker {
+            color: var(--kyoto);
+        }
+    }
+
     .outer-tokyo {
         li::marker {
             color: var(--outer-tokyo);
@@ -327,8 +334,8 @@ div.toctree-wrapper {
             color: var(--kawagoe);
         }
 
-        &:has(a[href*=kawagoe])::marker {
-            color: var(--kawagoe);
+        &:has(a[href*=kyoto])::marker {
+            color: var(--kyoto);
         }
     }
 }

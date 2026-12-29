@@ -15,8 +15,8 @@ language = "pl"
 locale_dirs = ["_locale/"]
 gettext_compact = False
 
-project = "TravelBlog"
-copyright = "2025, Antoni Nowinowski"
+project = "Wycieczki po Japonii"
+copyright = "2026, Antoni Nowinowski"
 author = "Antoni Nowinowski"
 
 # -- General configuration ---------------------------------------------------
@@ -43,6 +43,7 @@ html_baseurl = "https://my-site.com/docs/"
 myst_enable_extensions = ["attrs_block", "attrs_inline", "colon_fence", "substitution"]
 myst_substitutions = {
     "J25h": "https://immich-public-proxy.antollo.duckdns.org/share/photo/Gela_b8F14dJ9Gcyq5YXyO_IlCtnbNmiDh1T9vcHaipSZvlGUS0JO5g8hQuVOx5A06U/",
+    "J26h": "https://immich-public-proxy.antollo.duckdns.org/share/photo/0TPB4W3-zDVrWbsxc3vCbSvdJ96QXkCijmFizJPOOe4iIFxAkot85MRspVLK7rzy3KI/",
 }
 
 # substitutions_default_enabled = True
@@ -76,7 +77,7 @@ language = "pl"
 
 html_theme = "furo"
 html_static_path = ["_static"]
-html_title = "TravelBlog"
+html_title = "Wycieczki po Japonii"
 
 html_css_files = [
     "https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,100..900;1,100..900&display=block",

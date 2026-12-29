@@ -15,7 +15,6 @@ from sphinx.application import Sphinx
 from sphinx.util.docutils import SphinxRole
 from sphinx.util.typing import ExtensionMetadata
 
-
 RoleResult = tuple[list[nodes.Node], list[nodes.system_message]]
 
 active_timeline_id: str | None = None
@@ -149,29 +148,42 @@ class TimelineEnd(SphinxRole):
 class InlineHeaderRole(SphinxRole):
     def run(self) -> RoleResult:
         if ";" in self.text:
-            categories_text, text = self.text.rsplit(";", maxsplit=1)
+            categories_text, label_text = self.text.rsplit(";", maxsplit=1)
             categories = [part.strip() for part in categories_text.split("|")]
-            text = text.strip()
-            if not text or any(not category for category in categories):
+            label_text = label_text.strip()
+            if not label_text or any(not category for category in categories):
                 return _role_error(
                     self, "expected 'Category | Category; Label' for header"
                 )
-            index_paths = [f"{category}; {text}" for category in categories]
         else:
-            text = self.text.strip()
-            index_paths = []
+            categories = []
+            label_text = self.text.strip()
 
-        if not text:
+        if "<" in label_text or ">" in label_text:
+            match = re.fullmatch(r"(.+?)\s*<([^<>]+)>", label_text)
+            if not match:
+                return _role_error(self, "expected 'Display <Canonical>' for header")
+            display_text = match.group(1).strip()
+            canonical_text = match.group(2).strip()
+        else:
+            display_text = label_text
+            canonical_text = label_text
+
+        if not display_text or not canonical_text:
             return _role_error(self, "header cannot be empty")
 
+        index_paths = [f"{category}; {canonical_text}" for category in categories]
+
         if self.env.app.builder.name == "markdown":
-            node: nodes.Node = nodes.strong("", text)
+            node: nodes.Node = nodes.strong("", display_text)
             result: list[nodes.Node] = [node]
         else:
-            target_id = f"inline-{text.lower().replace(' ', '-')}"
-            node = nodes.target(text, text, ids=[target_id], classes=["inline-header"])
+            target_id = f"inline-{canonical_text.lower().replace(' ', '-')}"
+            node = nodes.target(
+                display_text, display_text, ids=[target_id], classes=["inline-header"]
+            )
 
-            entry_names = dict.fromkeys([text, *index_paths])
+            entry_names = dict.fromkeys([canonical_text, *index_paths])
             entries = [("single", name, target_id, "", None) for name in entry_names]
             index_node = addnodes.index(entries=entries)
             self.set_source_info(index_node)
@@ -183,7 +195,7 @@ class InlineHeaderRole(SphinxRole):
             section_node = nodes.section(
                 "", ids=[target_id], classes=["visually-hidden", "remove-me"]
             )
-            title_node = nodes.title(text, text)
+            title_node = nodes.title(canonical_text, canonical_text)
             section_node += title_node
 
             # Roles are parsed inside paragraphs, where a section is invalid. Attach the

@@ -8,6 +8,20 @@
     }
 }
 
+@mixin dark-theme {
+    @media not print {
+        body[data-theme="dark"] {
+            @content;
+        }
+    }
+
+    @media screen and (prefers-color-scheme: dark) {
+        body:not([data-theme="light"]) {
+            @content;
+        }
+    }
+}
+
 $link-types: (
     "maps": "Mapy",
     "japan-guide.com": null,
@@ -23,9 +37,20 @@ $link-types: (
     --kawagoe: rgb(121, 85, 72);
     --other-tokyo: rgb(0, 151, 167);
     --kyoto: rgb(136, 14, 79);
+    --shiga: rgb(0, 121, 107);
     --outer-tokyo: rgb(2, 136, 209);
-    --target-highlight: rgba(255, 200, 0, 0.3);
+    //--target-highlight: rgba(255, 200, 0, 0.3);
     --transition-time: 150ms;
+    --font-weight: 700;
+}
+
+@include dark-theme {
+    --font-weight: 800;
+}
+
+b,
+strong {
+    font-weight: var(--font-weight);
 }
 
 .bottom-of-page {
@@ -55,7 +80,7 @@ $link-types: (
     }
 
     figcaption>p {
-        margin-top: 2px;
+        margin-top: 0;
     }
 
     ul+ul {
@@ -150,7 +175,7 @@ $link-types: (
 
     .check-danger {
         color: var(--sd-color-danger);
-        font-weight: bold;
+        font-weight: var(--font-weight);
         text-decoration: wavy underline 2px;
         text-underline-offset: 2px;
     }
@@ -211,6 +236,12 @@ $link-types: (
         }
     }
 
+    .shiga {
+        li::marker {
+            color: var(--shiga);
+        }
+    }
+
     .outer-tokyo {
         li::marker {
             color: var(--outer-tokyo);
@@ -266,7 +297,7 @@ $link-types: (
     }
 
     .inline-header {
-        font-weight: 700;
+        font-weight: var(--font-weight);
         padding: 0 2px;
         border-radius: 4px;
     }
@@ -307,7 +338,7 @@ $link-types: (
 }
 
 div.toctree-wrapper {
-    p.caption {
+    /*p.caption {
         span.caption-text {
             display: none;
         }
@@ -315,7 +346,7 @@ div.toctree-wrapper {
         &::after {
             content: 'Spis treści:';
         }
-    }
+    }*/
 
     li {
         &::marker {
@@ -334,8 +365,12 @@ div.toctree-wrapper {
             color: var(--kawagoe);
         }
 
-        &:has(a[href*=kyoto])::marker {
+        &:has(a[href^=kyoto])::marker {
             color: var(--kyoto);
+        }
+
+        &:has(a[href*=toyosato_hikone])::marker {
+            color: var(--shiga);
         }
     }
 }
@@ -381,8 +416,8 @@ aside.toc-drawer {
     }
 }*/
 
-:target {
-    animation: flash-highlight 1s ease-in-out 3;
+.inline-header:target {
+    animation: flash-highlight 1.5s ease-in-out 3;
 }
 
 @keyframes flash-highlight {
@@ -391,7 +426,7 @@ aside.toc-drawer {
     }
 
     50% {
-        background-color: var(--target-highlight);
+        background-color: var(--color-highlight-on-target);
     }
 
     100% {
@@ -399,7 +434,8 @@ aside.toc-drawer {
     }
 }
 
-footer, figure {
+footer,
+figure {
     @media print {
         display: none;
     }
@@ -448,7 +484,7 @@ a {
 }
 
 .my-map-iframe {
-    margin-top: -60px;
+    margin-top: -67px;
     border: none;
     width: 100%;
     height: 540px;

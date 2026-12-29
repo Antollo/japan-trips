@@ -1,0 +1,12 @@
+sphinx==8.2.3
+furo==2025.7.19
+myst-parser==4.0.1
+sphinx-markdown-builder==0.6.9
+sphinx-sitemap==2.8.0
+sphinxext-opengraph==0.12.0
+sphinx-design==0.6.1
+sphinxcontrib-sass==0.3.5
+sphinx-subfigure==0.2.4
+sphinxcontrib-lightbox2==0.5.0
+beautifulsoup4==4.13.4
+libsass==0.23.0

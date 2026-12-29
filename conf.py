@@ -29,7 +29,6 @@ extensions = [
     "sphinxext.opengraph",
     "sphinx_design",
     "sphinxcontrib.sass",
-    "sphinx_design",
     "sphinx_subfigure",
     # "sphinxcontrib.images",
     "custom",
@@ -38,8 +37,8 @@ extensions = [
     # "sphinxcontrib.lunrsearch",
 ]
 
-ogp_site_url = "https://docs.example.org/"
-html_baseurl = "https://my-site.com/docs/"
+ogp_site_url = "https://antollo.github.io/japan-trips/"
+html_baseurl = "https://antollo.github.io/japan-trips/"
 myst_enable_extensions = ["attrs_block", "attrs_inline", "colon_fence", "substitution"]
 myst_substitutions = {
     "J25h": "https://immich-public-proxy.antollo.duckdns.org/share/photo/Gela_b8F14dJ9Gcyq5YXyO_IlCtnbNmiDh1T9vcHaipSZvlGUS0JO5g8hQuVOx5A06U/",
@@ -68,7 +67,7 @@ html_theme_options = {
 }
 
 # templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "README.md"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "README.md", ".github"]
 
 language = "pl"
 
